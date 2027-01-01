@@ -59,6 +59,7 @@ function Check() {
         <button onClick={download}>Download summary</button>
         <p><a href="https://www.google.com/maps/search/gynaecologist+near+me" target="_blank" rel="noopener">Find gynaecologists</a></p>
         <p><a href="https://www.google.com/maps/search/endocrinologist+near+me" target="_blank" rel="noopener">Find endocrinologists</a></p>
+        <p><a href="https://www.google.com/maps/search/hospitals+near+me" target="_blank" rel="noopener">Find hospitals</a></p>
         <input type="date" aria-label="Reminder date" value={day} onChange={e => setDay(e.target.value)} />
         <button className="ghost" onClick={remind}>Remind me to visit</button>
       </>}
@@ -112,14 +113,41 @@ function Lab() {
   </section>;
 }
 
+function Report() {
+  const [file, setFile] = useState(null);
+  const [ok, setOk] = useState(false);
+  const [out, setOut] = useState("");
+  const [busy, setBusy] = useState(false);
+  function send() {
+    if (!file || !ok) return setOut("Choose a photo and tick the box.");
+    if (file.size > 4 * 1024 * 1024) return setOut("Choose a photo under 4 MB.");
+    setBusy(true); setOut("");
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try { setOut((await post("/api/report", { mime: file.type, data: reader.result.split(",")[1] })).answer); }
+      catch { setOut("Could not read it. Check your Gemini key and try a clear JPG or PNG."); }
+      setBusy(false);
+    };
+    reader.readAsDataURL(file);
+  }
+  return <section>
+    <p>Upload a photo of a written ultrasound report. Cover your name and ID numbers first. This explains words only and is not a diagnosis.</p>
+    <input type="file" accept="image/jpeg,image/png" aria-label="Report photo" onChange={e => { setFile(e.target.files[0]); setOut(""); }} />
+    <label className="chip"><input type="checkbox" checked={ok} onChange={e => setOk(e.target.checked)} /><span>I am 18 or older and agree to send this photo to Google Gemini to explain it.</span></label>
+    <button onClick={send} disabled={busy}>{busy ? "Reading…" : "Explain my report"}</button>
+    <p className="bot" role="status" hidden={!out}>{out}</p>
+  </section>;
+}
+
 function App() {
   const [tab, setTab] = useState("check");
   return <main>
     <header><h1>Thyroid.ai</h1><p>Understand your symptoms and know your next step. We are not doctors.</p></header>
-    <nav>{[["check", "Symptom check"], ["chat", "Ask a question"], ["lab", "Lab values (demo)"]].map(([k, n]) => <button key={k} className={tab === k ? "" : "ghost"} onClick={() => setTab(k)}>{n}</button>)}</nav>
+    <nav>{[["check", "Symptom check"], ["chat", "Ask a question"], ["lab", "Lab values (demo)"], ["report", "Upload report"]].map(([k, n]) => <button key={k} className={tab === k ? "" : "ghost"} onClick={() => setTab(k)}>{n}</button>)}</nav>
     <div hidden={tab !== "check"}><Check /></div>
     <div hidden={tab !== "chat"}><ChatBox /></div>
     <div hidden={tab !== "lab"}><Lab /></div>
+    <div hidden={tab !== "report"}><Report /></div>
   </main>;
 }
 createRoot(document.getElementById("root")).render(<App />);

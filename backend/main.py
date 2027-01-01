@@ -99,3 +99,8 @@ def lab_demo(d: Lab):
     t4 = nan if d.t4_ug_dl is None else d.t4_ug_dl * 12.87     # to nmol/L
     result = lab_model.predict([[d.age, 1, d.tsh, t3, t4]])[0]  # 1 = female
     return {"demo_pattern": str(result), "note": "Demo only, not a diagnosis. Show your report to a doctor."}
+
+
+
+import report
+report.register(app, limit)

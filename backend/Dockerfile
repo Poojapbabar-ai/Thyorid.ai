@@ -3,6 +3,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY main.py .
+COPY report.py .
 COPY model_five.pkl .
 COPY knowledge ./knowledge
 RUN useradd -m appuser
